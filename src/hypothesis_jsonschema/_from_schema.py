@@ -15,7 +15,7 @@ import jsonschema
 import jsonschema.exceptions
 from hypothesis import assume, provisional as prov, strategies as st
 from hypothesis.errors import HypothesisWarning, InvalidArgument
-from hypothesis.internal.conjecture import utils as cu
+from hypothesis.lowlevel import many
 from hypothesis.strategies._internal.regex import regex_strategy
 from hypothesis.strategies._internal.strings import OneCharStringStrategy
 
@@ -682,19 +682,11 @@ def object_schema(
 
     @st.composite  # type: ignore
     def from_object_schema(draw: Any) -> Any:
-        """Do some black magic with private Hypothesis internals for objects.
-
-        It's unfortunate, but also the only way that I know of to satisfy all
-        the interacting constraints without making shrinking totally hopeless.
-
-        If any Hypothesis maintainers are reading this... I'm so, so sorry.
-        """
-        # Hypothesis internals are not type-annotated... I do mean *black* magic!
+        """Generate objects, satisfying all the interacting constraints."""
         out: dict = {}
-        with cu.many(
-            draw(st.data()).conjecture_data,
+        with many(
             min_size=min_size,
-            max_size=max_size,
+            max_size=None if math.isinf(max_size) else max_size,
             average_size=min(min_size + 5, (min_size + max_size) / 2),
         ) as elements:
             for _ in elements:

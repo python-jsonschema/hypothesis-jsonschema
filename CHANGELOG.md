@@ -1,5 +1,10 @@
 # Changelog
 
+#### 0.23.3 - 2026-12-15
+- Fix compatibility with Hypothesis 6.172.0 and later, by using the new public
+  `hypothesis.lowlevel.many()` API to generate objects instead of the private
+  internals it replaced (#120), and require that version.
+
 #### 0.23.2 - 2026-10-27
 - Fix compatibility with Hypothesis 6.170.10 and later, which changed an
   internal API we use to generate objects (#118), and require that version.
