@@ -2,57 +2,31 @@
 
 import json
 import math
-import platform
 from typing import Any, Union
 
 # Mypy does not (yet!) support recursive type definitions.
 # (and writing a few steps by hand is a DoS attack on the AST walker in Pytest)
-PYTHON_IMPLEMENTATION = platform.python_implementation()
 JSONType = Union[None, bool, float, str, list, dict[str, Any]]
 
-if PYTHON_IMPLEMENTATION != "PyPy":
-    from json.encoder import _make_iterencode, encode_basestring_ascii  # type: ignore
-else:  # pragma: no cover
-    _make_iterencode = None
-    encode_basestring_ascii = None  # type: ignore[assignment]
 
-
-def _floatstr(o: float) -> str:
-    # This is the bit we're overriding - integer-valued floats are
-    # encoded as integers, to support JSONschemas's uniqueness.
-    assert math.isfinite(o)
-    if o == int(o):
-        return repr(int(o))
-    return repr(o)
-
-
-class CanonicalisingJsonEncoder(json.JSONEncoder):
-    if PYTHON_IMPLEMENTATION == "PyPy":  # pragma: no cover
-
-        def _JSONEncoder__floatstr(self, o: float) -> str:
-            return _floatstr(o)
-
-    else:
-
-        def iterencode(self, o: Any, _one_shot: bool = False) -> Any:  # noqa
-            """Replace a stdlib method, so we encode integer-valued floats as ints."""
-            return _make_iterencode(
-                {},
-                self.default,
-                encode_basestring_ascii,
-                self.indent,
-                _floatstr,
-                self.key_separator,
-                self.item_separator,
-                self.sort_keys,
-                self.skipkeys,
-                _one_shot,
-            )(o, 0)
+def _ints_for_integral_floats(value: JSONType) -> JSONType:
+    # Integer-valued floats are encoded as integers, to support JSONschema's
+    # notion of uniqueness.  We do this by converting the value before encoding,
+    # rather than customising the encoder, because that works identically on
+    # every Python implementation (the PyPy encoder has no hook for floats).
+    if isinstance(value, float):
+        assert math.isfinite(value)
+        return int(value) if value == int(value) else value
+    if isinstance(value, list):
+        return [_ints_for_integral_floats(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _ints_for_integral_floats(v) for k, v in value.items()}
+    return value
 
 
 def encode_canonical_json(value: JSONType) -> str:
     """Canonical form serialiser, for uniqueness testing."""
-    return json.dumps(value, sort_keys=True, cls=CanonicalisingJsonEncoder)
+    return json.dumps(_ints_for_integral_floats(value), sort_keys=True)
 
 
 def sort_key(value: JSONType) -> tuple[int, float, float | str]:
