@@ -16,7 +16,7 @@ execnet==2.1.2
     # via pytest-xdist
 fqdn==1.6.0
     # via jsonschema
-hypothesis==6.170.12
+hypothesis==6.173.3
     # via hypothesis-jsonschema (setup.py)
 idna==3.20
     # via jsonschema
