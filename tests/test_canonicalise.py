@@ -153,6 +153,30 @@ def test_canonicalises_to_empty(schema):
     "schema,expected",
     [
         ({"type": get_type({})}, {}),
+        ({"type": "boolean", "not": {"const": False}}, {"const": True}),
+        ({"type": "null", "not": {"type": "null"}}, FALSEY),
+        (
+            {
+                "type": ["null", "boolean"],
+                "oneOf": [{"type": "boolean"}, {"enum": [False]}],
+            },
+            {"const": True},
+        ),
+        (
+            {
+                "type": ["string", "boolean"],
+                "not": {"anyOf": [{"type": "string"}, {"const": False}]},
+            },
+            {"const": True},
+        ),
+        (
+            {
+                "$schema": "http://json-schema.org/draft-04/schema#",
+                "type": ["boolean", "null"],
+                "not": {"enum": [None]},
+            },
+            {"enum": [False, True]},
+        ),
         ({"required": []}, {}),
         ({"type": "integer", "not": {"type": "string"}}, {"type": "integer"}),
         ({"type": "integer", "multipleOf": 1 / 32}, {"type": "integer"}),

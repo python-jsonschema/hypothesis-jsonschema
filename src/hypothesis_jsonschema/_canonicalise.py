@@ -286,6 +286,7 @@ def canonicalish(schema: JSONType) -> dict[str, Any]:
         elif len(enum_) == 1:
             return {"const": enum_[0]}
         return {"enum": enum_}
+    original = schema.copy()
     # if/then/else schemas are ignored unless if and another are present
     if_ = schema.pop("if", None)
     then = schema.pop("then", schema)
@@ -541,12 +542,10 @@ def canonicalish(schema: JSONType) -> dict[str, Any]:
     if not type_:
         assert type_ == []
         return FALSEY
-    if type_ == ["null"]:
-        return {"const": None}
-    if type_ == ["boolean"]:
-        return {"enum": [False, True]}
-    if type_ == ["null", "boolean"]:
-        return {"enum": [None, False, True]}
+    if set(type_) <= {"null", "boolean"}:
+        # Filter the finite domain against the original constraints, before
+        # subschemas have been rewritten (e.g. to const, unknown in draft 4).
+        return canonicalish({**original, "enum": [None, False, True]})
     if len(type_) == 1:
         schema["type"] = type_[0]
     elif type_ == get_type({}):
